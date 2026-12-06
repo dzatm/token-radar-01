@@ -1,0 +1,5 @@
+{
+ "method": "tokenless = no symbol/gecko/cmc/mcap in snapshot; wrapped/staked categories excluded; implied value = TVL x category peer median mcap/TVL x 7d momentum factor",
+ "candidates": 1838,
+ "boardRows": 150
+}
