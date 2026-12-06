@@ -2,7 +2,7 @@
 
 Entry for make.fun bounty **token-radar-01** ("Build the best token launch radar").
 
-`main.ts` (Node 22, no dependencies) reads `snapshot.json` — a sealed snapshot of
+`main.ts` (Node 22, no dependencies) reads a sealed snapshot embedded in the file (zlib+base64) of
 every protocol DefiLlama tracks — and:
 
 1. Keeps protocols that still record **no token** (no symbol, no CoinGecko/CoinMarketCap
