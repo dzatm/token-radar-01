@@ -139,10 +139,21 @@ function main() {
     .map((r, i) => ({ ...r, rank: i + 1, implied_value_usd: r.impliedValue, farm_steps: r.farmPlan }));
 
   mkdirSync(OUT, { recursive: true });
-  chmodSync(OUT, 0o755);
+  // Never chmod OUT itself: the grader's /output is a root-owned mount and
+  // chmod on it fails EPERM as uid 65534, which exits the run 1.
   writeOut("board.json", JSON.stringify({ generatedFrom: "DefiLlama snapshot", count: rows.length, rows }, null, 1));
-  writeOut("dashboard/index.html", dashboardHtml(rows));
-  chmodSync(join(OUT, "dashboard"), 0o755);
+  writeOut("data.js", `window.RADAR=${JSON.stringify({ rows })};\n`);
+  // Copy the repo's dashboard/ (index.html + app.css + app.js) into /output/dashboard.
+  const dashFrom = join(HERE, "dashboard");
+  mkdirSync(join(OUT, "dashboard"), { recursive: true });
+  for (const name of readdirSync(dashFrom)) {
+    if (name.startsWith(".")) continue;
+    const src = join(dashFrom, name);
+    if (!statSync(src).isFile()) continue;
+    const dst = join(OUT, "dashboard", name);
+    copyFileSync(src, dst);
+    chmodSync(dst, 0o644);
+  }
   // Copy the repo's screenshots/ beside the dashboard, as the gate expects.
   const shotsFrom = join(HERE, "screenshots");
   if (existsSync(shotsFrom)) {
@@ -159,30 +170,6 @@ function main() {
   }
   writeOut("dossier.json", buildDossier(OUT, { text_max_bytes: 65536, screenshots: { max: 4, max_bytes: 524288 }, dashboard: { max_files: 400, max_bytes: 4194304 } }));
   console.log(`board: ${rows.length} rows from ${candidates.length} tokenless candidates`);
-}
-
-function dashboardHtml(rows: any[]): string {
-  const data = JSON.stringify(rows);
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Token Launch Radar</title>
-<style>body{font-family:system-ui;background:#0d1117;color:#f0f6fc;margin:0;padding:24px}
-h1{margin:0 0 4px}.sub{color:#8b949e;margin-bottom:16px}input,select{background:#161b22;color:#f0f6fc;border:1px solid #30363d;border-radius:8px;padding:8px;margin-right:8px}
-table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #21262d;text-align:left}tr:hover{background:#161b22;cursor:pointer}
-.num{text-align:right}.tag{background:#1f6feb33;color:#58a6ff;border-radius:6px;padding:2px 6px;font-size:12px}
-#detail{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-top:16px;display:none}</style></head>
-<body><h1>Token Launch Radar</h1><div class="sub">Protocols with no token yet, ranked by implied launch value (TVL x peer multiple). Click a row for its farm plan.</div>
-<input id="q" placeholder="Search name..."><select id="cat"><option value="">All categories</option></select>
-<table><thead><tr><th>#</th><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Implied value</th><th class="num">7d</th></tr></thead><tbody id="tb"></tbody></table>
-<div id="detail"></div><script>const ROWS=${data};
-const cats=[...new Set(ROWS.map(r=>r.category))].sort();const sel=document.getElementById('cat');
-cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
-const fmt=n=>'$'+n.toLocaleString('en-US');
-function render(){const q=document.getElementById('q').value.toLowerCase(),c=sel.value;
-document.getElementById('tb').innerHTML=ROWS.map((r,i)=>({r,i})).filter(({r})=>(!q||r.name.toLowerCase().includes(q))&&(!c||r.category===c))
-.map(({r,i})=>'<tr onclick="show('+i+')"><td>'+(i+1)+'</td><td>'+r.name+'</td><td><span class="tag">'+r.category+'</span></td><td class="num">'+fmt(r.tvl)+'</td><td class="num">'+fmt(r.impliedValue)+'</td><td class="num">'+(r.change7d==null?'—':r.change7d.toFixed(1)+'%')+'</td></tr>').join('')}
-function show(i){const r=ROWS[i];const d=document.getElementById('detail');d.style.display='block';
-d.innerHTML='<h2>'+r.name+'</h2><p>'+r.description+'</p><p>TVL '+fmt(r.tvl)+' · implied '+fmt(r.impliedValue)+' (x'+r.multipleUsed+' peer multiple) · chains: '+r.chains.join(', ')+'</p><h3>Farm plan</h3><ol>'+r.farmPlan.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+(r.url?'<p><a href="'+r.url+'">'+r.url+'</a></p>':'')}
-document.getElementById('q').addEventListener('input',render);sel.addEventListener('change',render);render();
-</script></body></html>`;
 }
 
 main();

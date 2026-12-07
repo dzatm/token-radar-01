@@ -1,0 +1,11 @@
+body{font-family:system-ui;background:#0d1117;color:#f0f6fc;margin:0;padding:24px}
+h1{margin:0 0 4px}.sub{color:#8b949e;margin-bottom:16px}
+input,select{background:#161b22;color:#f0f6fc;border:1px solid #30363d;border-radius:8px;padding:8px;margin-right:8px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #21262d;text-align:left}
+tr:hover{background:#161b22;cursor:pointer}
+.num{text-align:right}
+.tag{background:#1f6feb33;color:#58a6ff;border-radius:6px;padding:2px 6px;font-size:12px}
+#detail{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:16px;margin-top:16px;display:none}
+#detail h2{margin-top:0}
+#detail .muted{color:#8b949e}
